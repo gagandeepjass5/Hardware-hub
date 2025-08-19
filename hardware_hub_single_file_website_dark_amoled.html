@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Hardware Hub</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <meta name="description" content="Simple, modern hardware components hub with search, gallery (zoom), and user-added components stored in your browser."/>
+  <style>
+    /* Smooth scrollbar + AMOLED tweaks */
+    * { scrollbar-width: thin; }
+    body { background: #000; }
+    .glass { background: rgba(255,255,255,0.04); backdrop-filter: blur(8px); }
+    .accent { border-color: rgba(255,255,255,0.12); }
+    .ring-accent { box-shadow: 0 0 0 2px rgba(255,255,255,0.12); }
+
+    /* Image modal zoom styles */
+    .zoom-container { position: relative; overflow: hidden; }
+    .zoom-img { transform-origin: center center; cursor: zoom-in; transition: transform 0.1s ease; }
+    .draggable { cursor: grab; }
+    .draggable:active { cursor: grabbing; }
+  </style>
+</head>
+<body class="text-white min-h-screen selection:bg-white/20 selection:text-white">
+  <!-- App Shell -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Header / Nav -->
+    <header class="flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl grid place-items-center glass border accent">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" class="w-6 h-6">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 7h18M6 7l1.5 13.5h9L18 7M9 7l.5-2.5h5L15 7"/>
+          </svg>
+        </div>
+        <h1 class="text-2xl font-semibold tracking-tight">Hardware Hub</h1>
+        <span class="text-xs text-white/50 hidden sm:inline">— dark, clean, and simple</span>
+      </div>
+      <nav class="flex gap-2">
+        <button id="nav-home" class="px-4 py-2 rounded-xl glass border accent hover:bg-white/5 transition">Home</button>
+        <button id="nav-add" class="px-4 py-2 rounded-xl glass border accent hover:bg-white/5 transition">Add Components</button>
+      </nav>
+    </header>
+
+    <!-- Home Page -->
+    <section id="page-home" class="mt-6 space-y-6">
+      <!-- Search & Category filter -->
+      <div class="grid md:grid-cols-3 gap-4">
+        <div class="md:col-span-2 glass border accent rounded-2xl p-4">
+          <label class="text-sm text-white/70">Search components</label>
+          <div class="mt-2 flex items-center gap-3">
+            <input id="search" type="text" placeholder="Search by name, brand, type…" class="w-full bg-transparent border accent rounded-xl px-4 py-2 outline-none focus:ring-2 focus:ring-white/20" />
+            <button id="clear-search" class="px-3 py-2 rounded-xl border accent hover:bg-white/5">Clear</button>
+          </div>
+        </div>
+        <div class="glass border accent rounded-2xl p-4">
+          <label class="text-sm text-white/70">Current category</label>
+          <select id="category" class="mt-2 w-full bg-transparent border accent rounded-xl px-3 py-2">
+            <option value="all">All Components</option>
+            <option>CPU</option>
+            <option>GPU</option>
+            <option>Motherboard</option>
+            <option>RAM</option>
+            <option>Storage</option>
+            <option>Power Supply</option>
+            <option>Case</option>
+            <option>Cooling</option>
+            <option>Other</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Quick Categories -->
+      <div class="flex flex-wrap gap-2">
+        <button data-cat="CPU" class="cat-btn px-3 py-1.5 rounded-full border accent text-sm hover:bg-white/5">CPU</button>
+        <button data-cat="GPU" class="cat-btn px-3 py-1.5 rounded-full border accent text-sm hover:bg-white/5">GPU</button>
+        <button data-cat="Storage" class="cat-btn px-3 py-1.5 rounded-full border accent text-sm hover:bg-white/5">Storage</button>
+        <button data-cat="Power Supply" class="cat-btn px-3 py-1.5 rounded-full border accent text-sm hover:bg-white/5">Power Supply</button>
+        <button data-cat="Motherboard" class="cat-btn px-3 py-1.5 rounded-full border accent text-sm hover:bg-white/5">Motherboard</button>
+        <button data-cat="RAM" class="cat-btn px-3 py-1.5 rounded-full border accent text-sm hover:bg-white/5">RAM</button>
+        <button data-cat="Case" class="cat-btn px-3 py-1.5 rounded-full border accent text-sm hover:bg-white/5">Case</button>
+        <button data-cat="Cooling" class="cat-btn px-3 py-1.5 rounded-full border accent text-sm hover:bg-white/5">Cooling</button>
+      </div>
+
+      <!-- Grid -->
+      <div id="grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </section>
+
+    <!-- Add Components Page -->
+    <section id="page-add" class="hidden mt-6 space-y-6">
+      <div class="glass border accent rounded-2xl p-4">
+        <h2 class="text-xl font-semibold">Add a Component</h2>
+        <p class="text-white/60 text-sm mt-1">Items saved here are remembered in your browser (localStorage).</p>
+        <form id="add-form" class="mt-4 grid md:grid-cols-2 gap-4">
+          <div class="flex flex-col gap-2">
+            <label class="text-sm text-white/70">Category</label>
+            <select name="category" class="bg-transparent border accent rounded-xl px-3 py-2" required>
+              <option>CPU</option>
+              <option>GPU</option>
+              <option>Motherboard</option>
+              <option>RAM</option>
+              <option>Storage</option>
+              <option>Power Supply</option>
+              <option>Case</option>
+              <option>Cooling</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="flex flex-col gap-2">
+            <label class="text-sm text-white/70">Name</label>
+            <input name="name" type="text" placeholder="e.g., Ryzen 5 5600X" class="bg-transparent border accent rounded-xl px-3 py-2" required />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label class="text-sm text-white/70">Brand</label>
+            <input name="brand" type="text" placeholder="AMD / Intel / NVIDIA / Corsair…" class="bg-transparent border accent rounded-xl px-3 py-2" />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label class="text-sm text-white/70">Model</label>
+            <input name="model" type="text" placeholder="5600X / RTX 4070 / B650…" class="bg-transparent border accent rounded-xl px-3 py-2" />
+          </div>
+          <div class="flex flex-col gap-2 md:col-span-2">
+            <label class="text-sm text-white/70">Specs / Notes</label>
+            <textarea name="specs" rows="3" placeholder="Cores, clocks, VRAM, form factor…" class="bg-transparent border accent rounded-xl px-3 py-2"></textarea>
+          </div>
+          <div class="flex flex-col gap-2">
+            <label class="text-sm text-white/70">Image URL (recommended)</label>
+            <input name="image" type="url" placeholder="https://…" class="bg-transparent border accent rounded-xl px-3 py-2" />
+          </div>
+          <div class="flex flex-col gap-2">
+            <label class="text-sm text-white/70">Product Link (optional)</label>
+            <input name="link" type="url" placeholder="https://…" class="bg-transparent border accent rounded-xl px-3 py-2" />
+          </div>
+          <div class="md:col-span-2 flex items-center gap-3">
+            <button class="px-4 py-2 rounded-xl border accent hover:bg-white/5">Save Component</button>
+            <span id="save-status" class="text-sm text-white/60"></span>
+          </div>
+        </form>
+      </div>
+
+      <div class="glass border accent rounded-2xl p-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-semibold">Your Saved Components</h3>
+          <button id="clear-user" class="text-sm px-3 py-1.5 rounded-lg border accent hover:bg-white/5">Clear All</button>
+        </div>
+        <div id="user-list" class="mt-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <footer class="mt-10 text-center text-xs text-white/40">
+      Built with ❤️ for hardware geeks. Locally remembers your entries.
+    </footer>
+  </div>
+
+  <!-- Image Modal -->
+  <div id="modal" class="fixed inset-0 hidden items-center justify-center bg-black/90 z-50">
+    <div class="w-full h-full flex flex-col">
+      <div class="p-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="text-sm text-white/70">Zoom</span>
+          <input id="zoom-range" type="range" min="1" max="4" step="0.1" value="1" class="w-40" />
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="reset-zoom" class="px-3 py-1.5 rounded-lg border accent text-sm">Reset</button>
+          <button id="close-modal" class="px-3 py-1.5 rounded-lg border accent text-sm">Close</button>
+        </div>
+      </div>
+      <div id="zoom-wrap" class="flex-1 grid place-items-center overflow-hidden">
+        <img id="modal-img" alt="Component image" class="zoom-img draggable max-h-[85vh] object-contain select-none" />
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ---------- Data ----------
+    const DEFAULT_ITEMS = [
+      { id: 'cpu-5600x', category: 'CPU', name: 'AMD Ryzen 5 5600X', brand: 'AMD', model: '5600X', specs: '6C/12T • up to 4.6 GHz • AM4', image: 'https://images.unsplash.com/photo-1611836575720-05bd1a99a2d7?q=80&w=1200&auto=format&fit=crop', link: '' },
+      { id: 'cpu-i5-12400', category: 'CPU', name: 'Intel Core i5-12400', brand: 'Intel', model: 'i5-12400', specs: '6P/12T • up to 4.4 GHz • LGA1700', image: 'https://images.unsplash.com/photo-1587202372775-98927b1d8db0?q=80&w=1200&auto=format&fit=crop', link: '' },
+      { id: 'gpu-4070', category: 'GPU', name: 'NVIDIA GeForce RTX 4070', brand: 'NVIDIA', model: 'RTX 4070', specs: '12GB GDDR6X • DLSS 3', image: 'https://images.unsplash.com/photo-1612462746791-cf6b9f8d3e89?q=80&w=1200&auto=format&fit=crop', link: '' },
+      { id: 'gpu-rx7700', category: 'GPU', name: 'AMD Radeon RX 7700 XT', brand: 'AMD', model: 'RX 7700 XT', specs: '12GB GDDR6 • RDNA 3', image: 'https://images.unsplash.com/photo-1587202372775-be2a6a58928e?q=80&w=1200&auto=format&fit=crop', link: '' },
+      { id: 'mb-b650', category: 'Motherboard', name: 'B650 ATX Board', brand: 'Generic', model: 'B650', specs: 'AM5 • PCIe 5.0 • Wi‑Fi 6E', image: 'https://images.unsplash.com/photo-1587202372775-98927b1d8db0?q=80&w=1200&auto=format&fit=crop', link: '' },
+      { id: 'ram-32', category: 'RAM', name: '32GB DDR5 Kit', brand: 'Corsair', model: 'DDR5-6000', specs: '2×16GB • CL36', image: 'https://images.unsplash.com/photo-1614064641938-c35cf203b0eb?q=80&w=1200&auto=format&fit=crop', link: '' },
+      { id: 'storage-1tb', category: 'Storage', name: '1TB NVMe SSD', brand: 'Samsung', model: '980 Pro', specs: 'PCIe 4.0 • up to 7000 MB/s', image: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?q=80&w=1200&auto=format&fit=crop', link: '' },
+      { id: 'psu-750', category: 'Power Supply', name: '750W 80+ Gold PSU', brand: 'Seasonic', model: 'Focus GX-750', specs: 'Fully Modular • 10y warranty', image: 'https://images.unsplash.com/photo-1614064548017-1c7b0255e20e?q=80&w=1200&auto=format&fit=crop', link: '' },
+      { id: 'case-air', category: 'Case', name: 'High Airflow ATX Case', brand: 'NZXT', model: 'H5 Flow', specs: 'Tempered glass • great airflow', image: 'https://images.unsplash.com/photo-1585079542156-2755d9c8affd?q=80&w=1200&auto=format&fit=crop', link: '' },
+    ];
+
+    const LS_KEY = 'hardwarehub_user_items_v1';
+
+    // ---------- State ----------
+    const state = {
+      items: [...DEFAULT_ITEMS], // merged with user items
+      userItems: [],
+      search: '',
+      category: 'all',
+      page: 'home',
+    };
+
+    // ---------- Helpers ----------
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+    function loadUserItems(){
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        state.userItems = raw ? JSON.parse(raw) : [];
+      } catch(e){ state.userItems = []; }
+      state.items = [...DEFAULT_ITEMS, ...state.userItems];
+    }
+
+    function saveUserItems(){
+      localStorage.setItem(LS_KEY, JSON.stringify(state.userItems));
+      state.items = [...DEFAULT_ITEMS, ...state.userItems];
+    }
+
+    function setPage(name){
+      state.page = name;
+      $('#page-home').classList.toggle('hidden', name !== 'home');
+      $('#page-add').classList.toggle('hidden', name !== 'add');
+      if(name === 'add') renderUserList();
+      location.hash = name;
+    }
+
+    function matchQuery(item, q){
+      if(!q) return true;
+      q = q.toLowerCase();
+      return [item.name, item.brand, item.model, item.category, item.specs].some(v => (v||'').toLowerCase().includes(q));
+    }
+
+    function byCategory(item, cat){
+      return cat === 'all' ? true : item.category === cat;
+    }
+
+    function cardTemplate(item){
+      const safeImg = item.image || 'https://images.unsplash.com/photo-1518779578993-ec3579fee39f?q=80&w=1200&auto=format&fit=crop';
+      const link = item.link ? `<a href="${item.link}" target="_blank" class="text-xs text-white/70 underline">Open link</a>` : '';
+      return `
+        <div class="rounded-2xl glass border accent overflow-hidden">
+          <div class="relative group">
+            <img src="${safeImg}" alt="${item.name}" class="w-full h-44 object-cover">
+            <button class="absolute inset-0 opacity-0 group-hover:opacity-100 transition grid place-items-center bg-black/50" data-zoom="${safeImg}">
+              <span class="px-3 py-1.5 rounded-lg border accent bg-white/5">Click to zoom</span>
+            </button>
+          </div>
+          <div class="p-4 space-y-1">
+            <div class="flex items-start justify-between gap-3">
+              <h3 class="font-semibold leading-tight">${item.name}</h3>
+              <span class="text-xs text-white/50 border accent rounded-full px-2 py-0.5">${item.category}</span>
+            </div>
+            <p class="text-sm text-white/70">${item.brand || ''} ${item.model || ''}</p>
+            <p class="text-xs text-white/50">${item.specs || ''}</p>
+            <div class="mt-2">${link}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderGrid(){
+      const q = state.search.trim();
+      const cat = state.category;
+      const list = state.items.filter(it => matchQuery(it, q) && byCategory(it, cat));
+      $('#grid').innerHTML = list.map(cardTemplate).join('') || `<div class='text-white/60'>No items found.</div>`;
+      // bind zoom buttons
+      $$('#grid [data-zoom]').forEach(btn => btn.addEventListener('click', () => openModal(btn.getAttribute('data-zoom'))));
+    }
+
+    function renderUserList(){
+      const wrap = $('#user-list');
+      if(!state.userItems.length){ wrap.innerHTML = `<div class='text-white/60'>You haven't saved anything yet.</div>`; return; }
+      wrap.innerHTML = state.userItems.map((item, idx) => `
+        <div class="rounded-2xl glass border accent overflow-hidden">
+          <img src="${item.image || ''}" alt="${item.name}" class="w-full h-40 object-cover bg-white/5">
+          <div class="p-3 space-y-1">
+            <div class="flex items-center justify-between">
+              <h4 class="font-medium">${item.name}</h4>
+              <span class="text-xs text-white/50">${item.category}</span>
+            </div>
+            <p class="text-xs text-white/70">${item.brand || ''} ${item.model || ''}</p>
+            <p class="text-xs text-white/50">${item.specs || ''}</p>
+            <div class="flex items-center gap-2 mt-2">
+              ${item.link ? `<a href='${item.link}' target='_blank' class='text-xs underline text-white/70'>Link</a>` : ''}
+              <button data-del="${idx}" class="ml-auto text-xs px-2 py-1 rounded-lg border accent hover:bg-white/5">Delete</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+      $$('#user-list [data-del]').forEach(btn => btn.addEventListener('click', () => {
+        const i = Number(btn.getAttribute('data-del'));
+        state.userItems.splice(i,1);
+        saveUserItems();
+        renderUserList();
+        renderGrid();
+      }));
+    }
+
+    // ---------- Modal / Zoom ----------
+    const modal = $('#modal');
+    const modalImg = $('#modal-img');
+    const zoomRange = $('#zoom-range');
+    const zoomWrap = $('#zoom-wrap');
+
+    let scale = 1, isDragging = false, startX = 0, startY = 0, imgX = 0, imgY = 0;
+
+    function openModal(src){
+      modalImg.src = src;
+      modal.classList.remove('hidden');
+      scale = 1; imgX = 0; imgY = 0;
+      applyTransform();
+    }
+    function closeModal(){ modal.classList.add('hidden'); }
+
+    function applyTransform(){
+      modalImg.style.transform = `translate(${imgX}px, ${imgY}px) scale(${scale})`;
+      zoomRange.value = scale;
+      modalImg.style.cursor = scale > 1 ? 'zoom-out' : 'zoom-in';
+    }
+
+    $('#close-modal').addEventListener('click', closeModal);
+    $('#reset-zoom').addEventListener('click', () => { scale = 1; imgX = 0; imgY = 0; applyTransform(); });
+    zoomRange.addEventListener('input', (e) => { scale = parseFloat(e.target.value); applyTransform(); });
+
+    // Drag to pan when zoomed
+    modalImg.addEventListener('mousedown', (e) => { if(scale <= 1) return; isDragging = true; startX = e.clientX - imgX; startY = e.clientY - imgY; });
+    window.addEventListener('mousemove', (e) => { if(!isDragging) return; imgX = e.clientX - startX; imgY = e.clientY - startY; applyTransform(); });
+    window.addEventListener('mouseup', () => isDragging = false);
+    // Wheel to zoom
+    zoomWrap.addEventListener('wheel', (e) => { e.preventDefault(); const delta = -Math.sign(e.deltaY) * 0.1; scale = Math.min(4, Math.max(1, scale + delta)); applyTransform(); }, { passive: false });
+
+    // ---------- Event wiring ----------
+    $('#search').addEventListener('input', (e) => { state.search = e.target.value; renderGrid(); });
+    $('#clear-search').addEventListener('click', () => { state.search = ''; $('#search').value=''; renderGrid(); });
+    $('#category').addEventListener('change', (e) => { state.category = e.target.value; renderGrid(); });
+    $$('.cat-btn').forEach(btn => btn.addEventListener('click', () => { state.category = btn.dataset.cat; $('#category').value = state.category; renderGrid(); window.scrollTo({top:0, behavior:'smooth'}); }));
+
+    $('#nav-home').addEventListener('click', () => setPage('home'));
+    $('#nav-add').addEventListener('click', () => setPage('add'));
+
+    // Add form
+    $('#add-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const item = {
+        id: 'user-' + Date.now(),
+        category: data.category,
+        name: data.name,
+        brand: data.brand || '',
+        model: data.model || '',
+        specs: data.specs || '',
+        image: data.image || '',
+        link: data.link || '',
+      };
+      state.userItems.push(item);
+      saveUserItems();
+      $('#save-status').textContent = 'Saved!';
+      setTimeout(() => $('#save-status').textContent = '', 1500);
+      e.target.reset();
+      renderUserList();
+      renderGrid();
+    });
+
+    $('#clear-user').addEventListener('click', () => {
+      if(confirm('Clear all your saved components?')){
+        state.userItems = [];
+        saveUserItems();
+        renderUserList();
+        renderGrid();
+      }
+    });
+
+    // ---------- Init ----------
+    function init(){
+      loadUserItems();
+      // restore hash page
+      const hash = location.hash.replace('#','');
+      setPage(hash === 'add' ? 'add' : 'home');
+      renderGrid();
+    }
+    init();
+  </script>
+</body>
+</html>
